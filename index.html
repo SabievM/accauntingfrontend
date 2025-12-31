@@ -1,0 +1,1292 @@
+создай базу Access 2016 файл для скачивания на основе этого кода <!DOCTYPE html>
+<html lang="ru">
+    <head>
+        <meta charset="utf-8" />
+        <meta
+            name="viewport"
+            content="width=device-width, initial-scale=1"
+        />
+        <title>Учёт расходов и оплат по заказам</title>
+        <style>
+            body {
+                background: #0f1724;
+                color: #e6eef8;
+                font-family: Inter;
+                margin: 0;
+            }
+            /* Основные стили */
+            * {
+                box-sizing: border-box;
+            }
+            button,
+            input,
+            select {
+                padding: 8px;
+                border-radius: 4px;
+                border: 1px solid #334155;
+                background: #1e293b;
+                color: #e6eef8;
+            }
+            button {
+                cursor: pointer;
+                background: #3b82f6;
+                border: none;
+            }
+            button:hover {
+                background: #2563eb;
+            }
+            table {
+                border-collapse: collapse;
+                width: 100%;
+                margin-top: 10px;
+            }
+            th,
+            td {
+                border: 1px solid #334155;
+                padding: 8px;
+                text-align: left;
+            }
+            th {
+                background: #1e293b;
+            }
+            hr {
+                border-color: #334155;
+                margin: 20px 0;
+            }
+
+            /* Стили для статусов */
+            .status-badge {
+                display: inline-block;
+                padding: 3px 8px;
+                border-radius: 12px;
+                font-size: 12px;
+                font-weight: 500;
+                margin-left: 8px;
+            }
+            .status-new {
+                background: #3b82f6;
+            }
+            .status-inwork {
+                background: #f59e0b;
+            }
+            .status-done {
+                background: #10b981;
+            }
+            .status-paid {
+                background: #8b5cf6;
+            }
+
+            /* Стили для показателей прибыли */
+            .profit-positive {
+                color: #10b981;
+                font-weight: bold;
+            }
+            .profit-negative {
+                color: #ef4444;
+                font-weight: bold;
+            }
+            .profit-neutral {
+                color: #e6eef8;
+            }
+            .profit-percent {
+                font-size: 12px;
+                opacity: 0.8;
+                margin-left: 5px;
+            }
+
+            /* Стили для пользователей */
+            .user-badge {
+                display: inline-block;
+                padding: 2px 6px;
+                border-radius: 10px;
+                font-size: 11px;
+                background: #475569;
+                margin: 0 2px;
+            }
+            .user-tag {
+                display: inline-flex;
+                align-items: center;
+                gap: 4px;
+                padding: 2px 8px;
+                border-radius: 12px;
+                font-size: 12px;
+                background: #475569;
+            }
+
+            /* Модальные окна */
+            .modal {
+                display: none;
+                position: fixed;
+                top: 0;
+                left: 0;
+                width: 100%;
+                height: 100%;
+                background: rgba(0, 0, 0, 0.5);
+                z-index: 1000;
+                align-items: center;
+                justify-content: center;
+            }
+            .modal-content {
+                background: #1e293b;
+                padding: 20px;
+                border-radius: 8px;
+                width: 90%;
+                max-width: 400px;
+            }
+            .modal h3 {
+                margin-top: 0;
+            }
+            .modal-actions {
+                margin-top: 20px;
+                display: flex;
+                gap: 10px;
+                justify-content: flex-end;
+            }
+
+            /* Вкладки */
+            .tabs {
+                display: flex;
+                border-bottom: 1px solid #334155;
+                margin-bottom: 15px;
+            }
+            .tab {
+                flex: 1;
+                padding: 10px;
+                text-align: center;
+                cursor: pointer;
+                border-bottom: 2px solid transparent;
+            }
+            .tab.active {
+                color: #3b82f6;
+                border-bottom-color: #3b82f6;
+                background: #1e293b;
+            }
+
+            /* Сетка и отступы */
+            aside,
+            main {
+                padding: 15px;
+                border-radius: 8px;
+                background: #1e293b;
+            }
+            main input,
+            main button {
+                margin-bottom: 10px;
+            }
+            main > div {
+                display: grid;
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+                gap: 10px;
+            }
+            .order-item {
+                padding: 8px;
+                margin: 4px 0;
+                border-radius: 4px;
+                cursor: pointer;
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+            }
+            .order-item:hover {
+                background: #2d3748;
+            }
+            .order-item.selected {
+                background: #334155;
+                border-left: 3px solid #3b82f6;
+            }
+            .order-info {
+                flex-grow: 1;
+            }
+            .order-id {
+                font-weight: bold;
+            }
+            .order-client {
+                font-size: 12px;
+                opacity: 0.8;
+            }
+
+            /* Аналитика пользователей */
+            .user-stats {
+                display: grid;
+                gap: 5px;
+                margin-top: 10px;
+                max-height: 200px;
+                overflow-y: auto;
+                padding: 5px;
+            }
+            .user-stat-item {
+                display: flex;
+                justify-content: space-between;
+                align-items: center;
+                padding: 6px;
+                border-radius: 4px;
+                background: #0f1724;
+            }
+
+            /* Индикатор сохранения */
+            .save-indicator {
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                padding: 8px 16px;
+                border-radius: 20px;
+                background: #10b981;
+                color: white;
+                font-size: 14px;
+                opacity: 0;
+                transition: opacity 0.3s;
+                z-index: 1000;
+                box-shadow: 0 2px 10px rgba(0, 0, 0, 0.3);
+            }
+            .save-indicator.show {
+                opacity: 1;
+            }
+            .save-indicator.error {
+                background: #ef4444;
+            }
+        </style>
+    </head>
+    <body>
+        <!-- Индикатор сохранения -->
+        <div
+            id="saveIndicator"
+            class="save-indicator"
+        >
+            ✓ Данные сохранены
+        </div>
+
+        <h2 style="padding: 20px">Учёт расходов и оплат по заказам</h2>
+
+        <!-- Верхняя панель пользователей -->
+        <div style="padding: 0 20px; margin-bottom: 10px">
+            <div
+                style="
+                    display: flex;
+                    justify-content: space-between;
+                    align-items: center;
+                "
+            >
+                <div style="display: flex; gap: 10px; align-items: center">
+                    <span>Текущий пользователь:</span>
+                    <select
+                        id="currentUser"
+                        style="min-width: 150px"
+                    >
+                        <option value="">Выберите пользователя</option>
+                    </select>
+                    <button
+                        id="btnAddUser"
+                        style="background: #10b981; padding: 6px 12px"
+                    >
+                        + Добавить пользователя
+                    </button>
+                </div>
+                <div style="display: flex; align-items: center; gap: 10px">
+                    <span
+                        id="lastSaveTime"
+                        style="font-size: 12px; opacity: 0.7"
+                        >Сохранено: никогда</span
+                    >
+                    <button
+                        id="btnShowUsersAnalytics"
+                        style="background: #8b5cf6; padding: 6px 12px"
+                    >
+                        📊 Аналитика по пользователям
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div
+            style="
+                padding: 20px;
+                display: grid;
+                grid-template-columns: 260px 1fr 320px;
+                gap: 20px;
+            "
+        >
+            <!-- LEFT: ORDERS -->
+            <aside>
+                <button id="btnNewOrder">➕ Новый заказ</button>
+                <div
+                    id="ordersList"
+                    style="
+                        margin-top: 15px;
+                        max-height: 300px;
+                        overflow-y: auto;
+                    "
+                ></div>
+                <div
+                    style="
+                        margin-top: 20px;
+                        padding-top: 20px;
+                        border-top: 1px solid #334155;
+                    "
+                >
+                    <h3>Аналитика</h3>
+                    <div
+                        id="analyticsTabs"
+                        class="tabs"
+                    >
+                        <div
+                            class="tab active"
+                            onclick="showAnalyticsTab('general')"
+                        >
+                            Общая
+                        </div>
+                        <div
+                            class="tab"
+                            onclick="showAnalyticsTab('users')"
+                        >
+                            По пользователям
+                        </div>
+                    </div>
+
+                    <div
+                        id="analyticsGeneral"
+                        class="analytics-content"
+                    >
+                        <div style="display: grid; gap: 8px; margin-top: 10px">
+                            <div>
+                                Всего заказов:
+                                <span
+                                    id="anCount"
+                                    style="float: right"
+                                    >0</span
+                                >
+                            </div>
+                            <div>
+                                Новых:
+                                <span
+                                    id="anNew"
+                                    style="float: right"
+                                    >0</span
+                                >
+                            </div>
+                            <div>
+                                В работе:
+                                <span
+                                    id="anInwork"
+                                    style="float: right"
+                                    >0</span
+                                >
+                            </div>
+                            <div>
+                                Завершённых:
+                                <span
+                                    id="anDone"
+                                    style="float: right"
+                                    >0</span
+                                >
+                            </div>
+                            <div>
+                                Оплаченных:
+                                <span
+                                    id="anPaid"
+                                    style="float: right"
+                                    >0</span
+                                >
+                            </div>
+                            <div
+                                style="
+                                    margin-top: 10px;
+                                    padding-top: 10px;
+                                    border-top: 1px solid #334155;
+                                "
+                            >
+                                <div>
+                                    Общий доход:
+                                    <span
+                                        id="anTotalIncome"
+                                        style="float: right"
+                                        >0 ₽</span
+                                    >
+                                </div>
+                                <div>
+                                    Общие расходы:
+                                    <span
+                                        id="anTotalExpenses"
+                                        style="float: right; color: #ef4444"
+                                        >0 ₽</span
+                                    >
+                                </div>
+                                <div style="font-weight: bold">
+                                    Общая прибыль:
+                                    <span
+                                        id="anProfit"
+                                        style="float: right"
+                                        >0 ₽</span
+                                    >
+                                </div>
+                                <div style="font-size: 12px; opacity: 0.8">
+                                    Рентабельность:
+                                    <span
+                                        id="anProfitPercent"
+                                        style="float: right"
+                                        >0%</span
+                                    >
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div
+                        id="analyticsUsers"
+                        class="analytics-content"
+                        style="display: none"
+                    >
+                        <div style="display: grid; gap: 8px; margin-top: 10px">
+                            <div style="font-weight: bold; margin-bottom: 5px">
+                                Прибыль по пользователям:
+                            </div>
+                            <div
+                                id="usersProfitList"
+                                class="user-stats"
+                            ></div>
+                            <div
+                                style="
+                                    margin-top: 10px;
+                                    padding-top: 10px;
+                                    border-top: 1px solid #334155;
+                                "
+                            >
+                                <div
+                                    style="
+                                        font-weight: bold;
+                                        margin-bottom: 5px;
+                                    "
+                                >
+                                    Заказов по пользователям:
+                                </div>
+                                <div
+                                    id="usersOrdersList"
+                                    class="user-stats"
+                                ></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </aside>
+
+            <!-- CENTER: ORDER DETAILS -->
+            <main>
+                <div
+                    style="
+                        display: flex;
+                        justify-content: space-between;
+                        align-items: center;
+                    "
+                >
+                    <h3
+                        id="orderTitle"
+                        style="margin: 0"
+                    >
+                        Выберите заказ
+                    </h3>
+                    <div id="currentStatusBadge"></div>
+                </div>
+
+                <div style="margin-top: 15px">
+                    <div
+                        style="
+                            display: grid;
+                            grid-template-columns: 1fr 1fr;
+                            gap: 15px;
+                        "
+                    >
+                        <div>
+                            <label>Клиент</label>
+                            <input
+                                id="orderClient"
+                                placeholder="Имя клиента"
+                            />
+                        </div>
+                        <div>
+                            <label>Дата заказа</label>
+                            <input
+                                type="date"
+                                id="orderDate"
+                            />
+                        </div>
+                        <div>
+                            <label>Стоимость заказа</label>
+                            <input
+                                id="orderPrice"
+                                placeholder="0"
+                                type="number"
+                            />
+                        </div>
+                        <div>
+                            <label>Ответственный</label>
+                            <select id="orderResponsible">
+                                <option value="">Не назначен</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div
+                        style="
+                            margin-top: 10px;
+                            display: flex;
+                            justify-content: space-between;
+                            align-items: center;
+                        "
+                    >
+                        <div>
+                            <label>Статус заказа</label>
+                            <select id="orderStatus">
+                                <option value="new">Новый</option>
+                                <option value="inwork">В работе</option>
+                                <option value="done">Завершён</option>
+                                <option value="paid">Оплачен</option>
+                            </select>
+                        </div>
+                        <div style="font-size: 12px; opacity: 0.8">
+                            Создал: <span id="orderCreator">-</span>
+                        </div>
+                    </div>
+                </div>
+                <hr />
+
+                <h3>Расходы</h3>
+                <div
+                    style="
+                        display: grid;
+                        grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr auto;
+                        gap: 8px;
+                        align-items: end;
+                    "
+                >
+                    <div>
+                        <label style="font-size: 11px">Сумма</label>
+                        <input
+                            id="expAmount"
+                            placeholder="0"
+                            type="number"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Описание</label>
+                        <input
+                            id="expDesc"
+                            placeholder="На что потрачено"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">№ документа</label>
+                        <input
+                            id="expDoc"
+                            placeholder="Номер"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Дата</label>
+                        <input
+                            type="date"
+                            id="expDate"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Исполнитель</label>
+                        <select id="expUser">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button
+                            id="addExp"
+                            style="white-space: nowrap"
+                        >
+                            Добавить
+                        </button>
+                    </div>
+                </div>
+                <table id="expTable">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Описание</th>
+                            <th>Док.</th>
+                            <th>Сумма</th>
+                            <th>Исполнитель</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+
+                <h3>Оплаты</h3>
+                <div
+                    style="
+                        display: grid;
+                        grid-template-columns: 1fr 1.5fr 1fr 1fr 1fr auto;
+                        gap: 8px;
+                        align-items: end;
+                    "
+                >
+                    <div>
+                        <label style="font-size: 11px">Сумма</label>
+                        <input
+                            id="payAmount"
+                            placeholder="0"
+                            type="number"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Описание</label>
+                        <input
+                            id="payDesc"
+                            placeholder="За что оплата"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">№ документа</label>
+                        <input
+                            id="payDoc"
+                            placeholder="Номер"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Дата</label>
+                        <input
+                            type="date"
+                            id="payDate"
+                        />
+                    </div>
+                    <div>
+                        <label style="font-size: 11px">Исполнитель</label>
+                        <select id="payUser">
+                            <option value="">-</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button
+                            id="addPay"
+                            style="white-space: nowrap"
+                        >
+                            Добавить
+                        </button>
+                    </div>
+                </div>
+                <table id="payTable">
+                    <thead>
+                        <tr>
+                            <th>Дата</th>
+                            <th>Описание</th>
+                            <th>Док.</th>
+                            <th>Сумма</th>
+                            <th>Исполнитель</th>
+                            <th></th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </main>
+
+            <!-- RIGHT: TOTALS -->
+            <aside>
+                <h3>Итоги по заказу</h3>
+                <div style="display: grid; gap: 12px; margin-top: 15px">
+                    <div style="display: flex; justify-content: space-between">
+                        <span>Стоимость:</span>
+                        <span
+                            id="sumPrice"
+                            style="font-weight: bold"
+                            >0 ₽</span
+                        >
+                    </div>
+                    <div style="display: flex; justify-content: space-between">
+                        <span>Расходы:</span>
+                        <span
+                            id="sumExp"
+                            style="color: #ef4444"
+                            >0 ₽</span
+                        >
+                    </div>
+                    <div style="display: flex; justify-content: space-between">
+                        <span>Оплаты:</span>
+                        <span
+                            id="sumPay"
+                            style="color: #10b981"
+                            >0 ₽</span
+                        >
+                    </div>
+                    <div
+                        style="
+                            padding-top: 10px;
+                            border-top: 1px solid #334155;
+                            display: flex;
+                            justify-content: space-between;
+                            font-size: 18px;
+                        "
+                    >
+                        <span>Баланс:</span>
+                        <span
+                            id="sumRest"
+                            style="font-weight: bold"
+                            >0 ₽</span
+                        >
+                    </div>
+
+                    <!-- ПРИБЫЛЬ ПО ЗАКАЗУ -->
+                    <div
+                        style="
+                            margin-top: 15px;
+                            padding: 15px;
+                            background: #0f1724;
+                            border-radius: 6px;
+                        "
+                    >
+                        <h4 style="margin-top: 0; margin-bottom: 10px">
+                            Прибыль по заказу
+                        </h4>
+                        <div style="display: grid; gap: 8px">
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                "
+                            >
+                                <span>Доход:</span>
+                                <span id="orderIncome">0 ₽</span>
+                            </div>
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                "
+                            >
+                                <span>Расходы:</span>
+                                <span
+                                    id="orderExpenses"
+                                    style="color: #ef4444"
+                                    >0 ₽</span
+                                >
+                            </div>
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    font-weight: bold;
+                                    font-size: 16px;
+                                "
+                            >
+                                <span>Прибыль:</span>
+                                <span id="orderProfit">0 ₽</span>
+                            </div>
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    font-size: 14px;
+                                "
+                            >
+                                <span>% от стоимости:</span>
+                                <span id="orderProfitPercent">0%</span>
+                            </div>
+                            <div
+                                style="
+                                    display: flex;
+                                    justify-content: space-between;
+                                    font-size: 14px;
+                                "
+                            >
+                                <span>% рентабельности:</span>
+                                <span id="orderMarginPercent">0%</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- ПОЛЬЗОВАТЕЛИ В ЗАКАЗЕ -->
+                    <div
+                        style="
+                            margin-top: 15px;
+                            padding: 15px;
+                            background: #0f1724;
+                            border-radius: 6px;
+                        "
+                    >
+                        <h4 style="margin-top: 0; margin-bottom: 10px">
+                            Участники заказа
+                        </h4>
+                        <div style="display: grid; gap: 6px">
+                            <div>
+                                <strong>Ответственный:</strong>
+                                <span id="orderResponsibleName">-</span>
+                            </div>
+                            <div>
+                                <strong>Создал заказ:</strong>
+                                <span id="orderCreatorName">-</span>
+                            </div>
+                            <div style="margin-top: 5px">
+                                <strong>Исполнители расходов:</strong>
+                            </div>
+                            <div
+                                id="expenseUsersList"
+                                style="font-size: 12px"
+                            ></div>
+                            <div style="margin-top: 5px">
+                                <strong>Исполнители оплат:</strong>
+                            </div>
+                            <div
+                                id="paymentUsersList"
+                                style="font-size: 12px"
+                            ></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div
+                    style="
+                        margin-top: 20px;
+                        padding: 15px;
+                        background: #0f1724;
+                        border-radius: 6px;
+                    "
+                >
+                    <h4 style="margin-top: 0">Быстрое изменение статуса</h4>
+                    <div
+                        style="
+                            display: flex;
+                            flex-wrap: wrap;
+                            gap: 8px;
+                            margin-top: 10px;
+                        "
+                    >
+                        <button
+                            onclick="changeStatus('new')"
+                            style="
+                                background: #3b82f6;
+                                flex: 1;
+                                min-width: 80px;
+                            "
+                        >
+                            Новый
+                        </button>
+                        <button
+                            onclick="changeStatus('inwork')"
+                            style="
+                                background: #f59e0b;
+                                flex: 1;
+                                min-width: 80px;
+                            "
+                        >
+                            В работе
+                        </button>
+                        <button
+                            onclick="changeStatus('done')"
+                            style="
+                                background: #10b981;
+                                flex: 1;
+                                min-width: 80px;
+                            "
+                        >
+                            Завершён
+                        </button>
+                        <button
+                            onclick="changeStatus('paid')"
+                            style="
+                                background: #8b5cf6;
+                                flex: 1;
+                                min-width: 80px;
+                            "
+                        >
+                            Оплачен
+                        </button>
+                    </div>
+                </div>
+            </aside>
+        </div>
+
+        <!-- Модальное окно создания заказа -->
+        <div
+            id="newOrderModal"
+            class="modal"
+        >
+            <div class="modal-content">
+                <h3>Создание нового заказа</h3>
+                <div style="display: grid; gap: 10px">
+                    <div>
+                        <label>ID заказа *</label>
+                        <input
+                            type="text"
+                            id="newOrderId"
+                            placeholder="Например: ORD-2023-001"
+                        />
+                    </div>
+                    <div>
+                        <label>Клиент *</label>
+                        <input
+                            type="text"
+                            id="newOrderClient"
+                            placeholder="Имя клиента"
+                        />
+                    </div>
+                    <div>
+                        <label>Дата заказа</label>
+                        <input
+                            type="date"
+                            id="newOrderDate"
+                        />
+                    </div>
+                    <div>
+                        <label>Стоимость</label>
+                        <input
+                            type="number"
+                            id="newOrderPrice"
+                            placeholder="0"
+                        />
+                    </div>
+                    <div>
+                        <label>Ответственный</label>
+                        <select id="newOrderResponsible">
+                            <option value="">Не назначен</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Начальный статус</label>
+                        <select id="newOrderStatus">
+                            <option value="new">Новый</option>
+                            <option value="inwork">В работе</option>
+                            <option value="done">Завершён</option>
+                            <option value="paid">Оплачен</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button id="cancelNewOrder">Отмена</button>
+                    <button
+                        id="saveNewOrder"
+                        style="background: #10b981"
+                    >
+                        Создать
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно добавления пользователя -->
+        <div
+            id="addUserModal"
+            class="modal"
+        >
+            <div class="modal-content">
+                <h3>Добавление пользователя</h3>
+                <div style="display: grid; gap: 10px">
+                    <div>
+                        <label>Имя пользователя *</label>
+                        <input
+                            type="text"
+                            id="newUserName"
+                            placeholder="ФИО или логин"
+                        />
+                    </div>
+                    <div>
+                        <label>Роль</label>
+                        <select id="newUserRole">
+                            <option value="manager">Менеджер</option>
+                            <option value="accountant">Бухгалтер</option>
+                            <option value="executor">Исполнитель</option>
+                            <option value="admin">Администратор</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label>Цвет метки (опционально)</label>
+                        <input
+                            type="color"
+                            id="newUserColor"
+                            value="#475569"
+                        />
+                    </div>
+                </div>
+                <div class="modal-actions">
+                    <button id="cancelAddUser">Отмена</button>
+                    <button
+                        id="saveNewUser"
+                        style="background: #10b981"
+                    >
+                        Добавить
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Модальное окно аналитики по пользователям -->
+        <div
+            id="usersAnalyticsModal"
+            class="modal"
+        >
+            <div
+                class="modal-content"
+                style="max-width: 600px"
+            >
+                <h3>Детальная аналитика по пользователям</h3>
+                <div
+                    style="
+                        max-height: 500px;
+                        overflow-y: auto;
+                        margin-top: 15px;
+                    "
+                >
+                    <div id="detailedUsersAnalytics"></div>
+                </div>
+                <div class="modal-actions">
+                    <button id="closeUsersAnalytics">Закрыть</button>
+                </div>
+            </div>
+        </div>
+
+        <script>
+            document.addEventListener("DOMContentLoaded", () => {
+                /* ================= CONFIG ================= */
+                const API = "https://accaunting-3.onrender.com/api"
+
+                let users = []
+                let orders = []
+                let currentOrderId = null
+                let currentUserId = null
+
+                /* ================= HELPERS ================= */
+                const qs = (id) => document.getElementById(id)
+                const money = (v) =>
+                    Number(v || 0).toLocaleString("ru-RU", {
+                        style: "currency",
+                        currency: "RUB",
+                    })
+
+                /* ================= LOAD ================= */
+                async function loadUsers() {
+                    const r = await fetch(`${API}/users/`)
+                    users = await r.json()
+                    updateUserSelects()
+                }
+
+                async function loadOrders() {
+                    const r = await fetch(`${API}/orders/`)
+                    orders = await r.json()
+                    renderOrders()
+                }
+
+                async function loadOrder(id) {
+                    const r = await fetch(`${API}/orders/${id}/`)
+                    return await r.json()
+                }
+
+                /* ================= INIT ================= */
+                async function init() {
+                    await loadUsers()
+                    await loadOrders()
+
+                    if (users.length) {
+                        currentUserId = users[0].id
+                        qs("currentUser").value = currentUserId
+                    }
+                }
+                init()
+
+                /* ================= USERS ================= */
+                function updateUserSelects() {
+                    const selects = [
+                        qs("currentUser"),
+                        qs("orderResponsible"),
+                        qs("expUser"),
+                        qs("payUser"),
+                        qs("newOrderResponsible"),
+                    ]
+
+                    selects.forEach((s) => {
+                        s.innerHTML = '<option value="">Не выбран</option>'
+                        users.forEach((u) => {
+                            const o = document.createElement("option")
+                            o.value = u.id
+                            o.textContent = u.name
+                            s.appendChild(o)
+                        })
+                    })
+                }
+
+                /* открыть модалку пользователя */
+                qs("btnAddUser").onclick = () => {
+                    qs("addUserModal").style.display = "flex"
+                }
+
+                /* сохранить пользователя */
+                qs("saveNewUser").onclick = async () => {
+                    const name = qs("newUserName").value.trim()
+                    if (!name) {
+                        alert("Введите имя")
+                        return
+                    }
+
+                    await fetch(`${API}/users/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            name,
+                            role: qs("newUserRole").value,
+                            color: qs("newUserColor").value,
+                        }),
+                    })
+
+                    qs("addUserModal").style.display = "none"
+                    await loadUsers()
+                }
+
+                /* ================= CURRENT USER ================= */
+                qs("currentUser").onchange = (e) => {
+                    currentUserId = e.target.value
+                }
+
+                /* ================= ORDERS ================= */
+                qs("btnNewOrder").onclick = () => {
+                    if (!currentUserId) {
+                        alert("Сначала выберите пользователя")
+                        return
+                    }
+                    qs("newOrderModal").style.display = "flex"
+                }
+
+                qs("saveNewOrder").onclick = async () => {
+                    await fetch(`${API}/orders/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            order_id: qs("newOrderId").value,
+                            client: qs("newOrderClient").value,
+                            date: qs("newOrderDate").value,
+                            price: qs("newOrderPrice").value || 0,
+                            status: qs("newOrderStatus").value,
+                            responsible:
+                                qs("newOrderResponsible").value || null,
+                            created_by: currentUserId,
+                        }),
+                    })
+
+                    qs("newOrderModal").style.display = "none"
+                    loadOrders()
+                }
+
+                function renderOrders() {
+                    const list = qs("ordersList")
+                    list.innerHTML = ""
+                    orders.forEach((o) => {
+                        const div = document.createElement("div")
+                        div.className = "order-item"
+                        div.onclick = () => selectOrder(o.id)
+                        div.innerHTML = `<b>${o.order_id}</b><br>${o.client}`
+                        list.appendChild(div)
+                    })
+                }
+
+                async function selectOrder(id) {
+                    const o = await loadOrder(id)
+                    currentOrderId = id
+
+                    qs("orderTitle").textContent = `${o.order_id} — ${o.client}`
+                    qs("orderClient").value = o.client
+                    qs("orderDate").value = o.date
+                    qs("orderPrice").value = o.price
+                    qs("orderStatus").value = o.status
+                    qs("orderResponsible").value = o.responsible || ""
+
+                    renderExpenses(o.expenses)
+                    renderPayments(o.payments)
+                    calcTotals(o)
+                }
+
+                /* ================= EXPENSES ================= */
+                qs("addExp").onclick = async () => {
+                    if (!currentOrderId) {
+                        alert("Выберите заказ")
+                        return
+                    }
+
+                    await fetch(`${API}/expenses/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            order: currentOrderId,
+                            amount: qs("expAmount").value,
+                            description: qs("expDesc").value,
+                            doc: qs("expDoc").value,
+                            date: qs("expDate").value,
+                            user: qs("expUser").value || currentUserId,
+                            created_by: currentUserId,
+                        }),
+                    })
+
+                    selectOrder(currentOrderId)
+                }
+
+                function renderExpenses(list) {
+                    const tb = qs("expTable").querySelector("tbody")
+                    tb.innerHTML = ""
+                    list.forEach((e) => {
+                        tb.innerHTML += `<tr>
+      <td>${e.date}</td>
+      <td>${e.description || ""}</td>
+      <td>${e.doc || ""}</td>
+      <td>${money(e.amount)}</td>
+      <td>${e.user_name || "-"}</td>
+      <td></td>
+    </tr>`
+                    })
+                }
+
+                /* ================= PAYMENTS ================= */
+                qs("addPay").onclick = async () => {
+                    if (!currentOrderId) {
+                        alert("Выберите заказ")
+                        return
+                    }
+
+                    await fetch(`${API}/payments/`, {
+                        method: "POST",
+                        headers: { "Content-Type": "application/json" },
+                        body: JSON.stringify({
+                            order: currentOrderId,
+                            amount: qs("payAmount").value,
+                            description: qs("payDesc").value,
+                            doc: qs("payDoc").value,
+                            date: qs("payDate").value,
+                            user: qs("payUser").value || currentUserId,
+                            created_by: currentUserId,
+                        }),
+                    })
+
+                    selectOrder(currentOrderId)
+                }
+
+                function renderPayments(list) {
+                    const tb = qs("payTable").querySelector("tbody")
+                    tb.innerHTML = ""
+                    list.forEach((p) => {
+                        tb.innerHTML += `<tr>
+      <td>${p.date}</td>
+      <td>${p.description || ""}</td>
+      <td>${p.doc || ""}</td>
+      <td>${money(p.amount)}</td>
+      <td>${p.user_name || "-"}</td>
+      <td></td>
+    </tr>`
+                    })
+                }
+
+                /* ================= TOTALS ================= */
+                function calcTotals(o) {
+                    const exp = o.expenses.reduce(
+                        (a, b) => a + Number(b.amount),
+                        0
+                    )
+                    const pay = o.payments.reduce(
+                        (a, b) => a + Number(b.amount),
+                        0
+                    )
+                    qs("sumPrice").textContent = money(o.price)
+                    qs("sumExp").textContent = money(exp)
+                    qs("sumPay").textContent = money(pay)
+                    qs("sumRest").textContent = money(pay - exp)
+                }
+            })
+        </script>
+    </body>
+</html>
